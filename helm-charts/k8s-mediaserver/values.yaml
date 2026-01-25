@@ -6,6 +6,7 @@ general:
   ingress_host: k8s-mediaserver.k8s.test
   plex_ingress_host: k8s-plex.k8s.test
   jellyfin_ingress_host: k8s-jelly.k8s.test
+  overseer_ingress_host: k8s-seerr.k8s.test
   image_tag: latest
   podDistribution: cluster # can be "spread" or "cluster"
   #UID to run the process with
@@ -243,6 +244,38 @@ prowlarr:
   #  accessModes: ReadWriteOnce
   #  storage: 5Gi
   #  selector: {}
+
+overseerr:
+  enabled: false
+  container:
+    image: docker.io/linuxserver/overseerr
+    tag: latest
+    nodeSelector: {}
+    port: 5055
+  service:
+    type: ClusterIP
+    port: 5055
+    nodePort:
+    extraLBService: false
+    extraLBAnnotations: {}
+  ingress:
+    enabled: true
+    annotations: {}
+    # overseerr doesn't support a base url and must run at /
+    # set general.overseer_ingress_host above
+    path: /
+    tls:
+      enabled: false
+      secretName: ""
+  resources: {}
+  volume: {}
+  # name: pvc-overseerr-config
+  # storageClassName: longhorn
+  # annotations: {}
+  # labels: {}
+  # accessModes: ReadWriteOnce
+  # storage: 5Gi
+  # selector: {}
 
 plex:
   enabled: true

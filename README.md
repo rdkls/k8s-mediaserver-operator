@@ -86,6 +86,7 @@ With default settings, your applications will run in these paths:
 | Jackett      | http://k8s-mediaserver.k8s.test/jackett      |
 | Prowlarr     | http://k8s-mediaserver.k8s.test/prowlarr     |
 | Jellyfin     | http://k8s-jelly.k8s.test/                   |
+| Overseerr    | http://k8s-seerr.k8s.test/                   |
 | PLEX         | http://k8s-plex.k8s.test/                    |
 
 3. (Optional) Use custom values:
@@ -125,6 +126,7 @@ letting some customization to fit the resource inside your cluster.
 | general.ingress_host                  | The hostname to use in ingress definition, this will be the hostname where the applications will be exposed | k8s-mediaserver.k8s.test                        |
 | general.plex_ingress_host             | The hostname to use for **PLEX** as it must be exposed on a / dedicated path                                | k8s-plex.k8s.test                               |
 | general.jellyfin_ingress_host         | The hostname to use for **JellyFin** as it must be exposed on a / dedicated path                            | k8s-jelly.k8s.test                              |
+| general.overseerr_ingress_host        | The hostname to use for **Overseerr** as it must be exposed on a / dedicated path                           | k8s-seerr.k8s.test                          |
 | general.image_tag                     | The name of the image tag (arm32v7-latest, arm64v8-latest, development)                                     | latest                                          |
 | general.pgid                          | The GID for the process                                                                                     | 1000                                            |
 | general.puid                          | The UID for the process                                                                                     | 1000                                            |
@@ -277,6 +279,10 @@ letting some customization to fit the resource inside your cluster.
 | prowlarr.ingress.tls.secretName             | Name of the secret holding certificates for the secure ingress                                                  | ""                             |
 | prowlarr.resources                          | Limits and Requests for the container                                                                           | {}                             |
 | prowlarr.volume                             | If set, Plex will create a PVC for it's config volume, else it will be put on general.storage.subPaths.config   | {}                             |
+
+### Overseerr
+
+Per others, see example `helm-charts/k8s-mediaserver/values.yaml`
 
 ### Transmission
 

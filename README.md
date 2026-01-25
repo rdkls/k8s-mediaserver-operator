@@ -152,6 +152,7 @@ letting some customization to fit the resource inside your cluster.
 | plex.enabled                            | Flag if you want to enable Plex                                                                               | true                       |
 | plex.claim                              | **IMPORTANT** Token from your account, needed to claim the server                                             | CHANGEME                   |
 | plex.replicaCount                       | Number of replicas serving Plex                                                                               | 1                          |
+| plex.transcodeToMemory                 | If true, we will mount /dev/shm into the container. You must then change the Transcoder temporary directory to /dev/shm in Plex settings                                              | true                      |
 | plex.container.nodeSelector             | Node Selector for the Plex pods                                                                               | {}                         |
 | plex.container.port                     | The port in use by the container                                                                              | 32400                      |
 | plex.container.image                    | The image used by the container                                                                               | docker.io/linuxserver/plex |

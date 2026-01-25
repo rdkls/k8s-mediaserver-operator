@@ -44,6 +44,11 @@ spec:
           persistentVolumeClaim:
             claimName: {{ .Values.plex.volume.name }}
         {{- end }}
+        {{- if .Values.plex.transcodeToMemory}}
+        - name: dshm
+          emptyDir:
+            medium: Memory
+        {{- end }}
       containers:
         - name: {{ .Chart.Name }}
           envFrom:
@@ -77,6 +82,10 @@ spec:
             - name: mediaserver-volume
               mountPath: /tv
               subPath: "{{ .Values.general.storage.subPaths.tv }}"
+          {{- if .Values.plex.transcodeToMemory}}
+            - name: dshm
+              mountPath: /dev/shm
+          {{- end }}
           {{- with .Values.plex.resources }}
           resources:
             {{- toYaml . | nindent 12 }}

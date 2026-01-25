@@ -281,6 +281,9 @@ plex:
   enabled: true
   claim: "CHANGEME"
   replicaCount: 1
+  # To enable in-memory transcoding, set to true
+  # Once Plex starts you must change the Transcoder temporary directory to /dev/shm in Plex settings
+  transcodeToMemory: true
   container:
     image: docker.io/linuxserver/plex
     nodeSelector: {}

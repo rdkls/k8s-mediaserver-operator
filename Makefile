@@ -228,3 +228,7 @@ catalog-build: opm ## Build a catalog image.
 .PHONY: catalog-push
 catalog-push: ## Push a catalog image.
 	$(MAKE) docker-push IMG=$(CATALOG_IMG)
+
+
+my-upgrade:
+	helm upgrade -f my-values.yaml k8s-mediaserver ./helm-charts/k8s-mediaserver/

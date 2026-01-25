@@ -2,12 +2,14 @@
 apiVersion: charts.kubealex.com/v1
 kind: K8SMediaserver
 metadata:
-  name: k8smediaserver-sample
+  name: k8smediaserver
+  namespace: default
 spec:
+  hostNetwork: true
   # Default values copied from <project_dir>/helm-charts/k8s-mediaserver/values.yaml
   general:
-    ingress_host: k8s-mediaserver.k8s.test
-    plex_ingress_host: k8s-plex.k8s.test
+    ingress_host: plex.local
+    plex_ingress_host: plex.local
     image_tag: latest
     podDistribution: cluster # can be "spread" or "cluster"
     #UID to run the process with
@@ -16,11 +18,11 @@ spec:
     pgid: 1000
     #Persistent storage selections and pathing
     storage:
-      customVolume: false #set to true if not using a PVC (must provide volume below)
-      accessMode: ""
+      customVolume: true #set to true if not using a PVC (must provide volume below)
+      accessMode: "ReadWriteOnce"
       pvcName: mediaserver-pvc
       size: 5Gi
-      pvcStorageClass: ""
+      pvcStorageClass: "local-path"
       # the path starting from the top level of the pv you're passing. If your share is server.local/share/, then tv is server.local/share/media/tv
       subPaths:
         tv: media/tv
@@ -29,10 +31,11 @@ spec:
         transmission: transmission
         sabnzbd: sabnzbd
         config: config
-      volumes: {}
-      #  hostPath:
-      #    path: /mnt/share
+      volumes:
+        hostPath:
+          path: /media/nick/elements
     ingress:
+      enabled: true
       ingressClassName: ""
     nodeSelector: {}
 
@@ -248,18 +251,40 @@ spec:
     #  storage: 5Gi
     #  selector: {}
 
+  overseerr:
+    enabled: true
+    container:
+      image: docker.io/linuxserver/overseerr
+      tag: latest
+      port: 5055
+    service:
+      type: ClusterIP
+      port: 5055
+      nodePort:
+      extraLBService: false
+      extraLBAnnotations: {}
+    ingress:
+      enabled: true
+      annotations: {}
+      path: /overseerr
+      tls:
+        enabled: false
+        secretName: ""
+    resources: {}
+    volume: {}
+
   plex:
     enabled: true
-    claim: "CHANGEME"
+    claim: "claim-Uz8n4FiaaQ7sR9MA864m"
     replicaCount: 1
     container:
       image: docker.io/linuxserver/plex
       nodeSelector: {}
       port: 32400
     service:
-      type: ClusterIP
+      type: NodePort
       port: 32400
-      nodePort:
+      nodePort: 32400
       # Defines an additional LB service, requires cloud provider service or MetalLB
       extraLBService: false
       extraLBAnnotations: {}
@@ -269,13 +294,13 @@ spec:
       tls:
         enabled: false
         secretName: ""
-    resources: {}
-    #  limits:
-    #    cpu: 100m
-    #    memory: 100Mi
-    #  requests:
-    #    cpu: 100m
-    #    memory: 100Mi
+    resources:
+      limits:
+        cpu: 6
+        memory: 30G
+      requests:
+        cpu: 6
+        memory: 30G
     volume: {}
     #  name: pvc-plex-config
     #  storageClassName: longhorn

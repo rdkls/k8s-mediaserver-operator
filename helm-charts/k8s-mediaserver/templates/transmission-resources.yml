@@ -133,6 +133,9 @@ spec:
           securityContext:
             runAsUser: {{ .Values.general.puid }}
             runAsGroup: {{ .Values.general.pgid }}
+        {{- if .Values.general.waitForPlex }}
+        {{- include "k8s-mediaserver.waitForPlex" . | nindent 8 }}
+        {{- end }}
       containers:
         - name: {{ .Chart.Name }}
           envFrom:
@@ -144,9 +147,20 @@ spec:
             httpGet:
               path: "{{ .Values.transmission.ingress.path }}/"
               port: {{ .Values.transmission.container.port.utp }}
-            initialDelaySeconds: 5
-            periodSeconds: 10
-            timeoutSeconds: 20
+            # Transmission's single-threaded RPC/web stalls in bursts while it
+            # manages ~2000 torrents (resume saves, tracker announce storms,
+            # post-restart reload). The default tight probe (5s delay / 10s
+            # period / 20s timeout / 3 failures) tripped on those *normal*
+            # stalls, so k8s ejected the pod from its Service and Radarr/Sonarr
+            # lost their download client — queues drained and Jellyseerr
+            # requests sat at "processing" with no progress. Widen the
+            # tolerances so only a sustained (~5 min) outage ejects it. There is
+            # no liveness probe, so a genuinely hung daemon is not auto-restarted
+            # regardless; readiness only governs Service membership.
+            initialDelaySeconds: 120   # ~5 min to reload 2000 torrents on boot
+            periodSeconds: 30
+            timeoutSeconds: 30
+            failureThreshold: 10       # 10 x 30s = 5 min of stalls tolerated
           ports:
             - name: trans-port
               containerPort: {{ .Values.transmission.container.port.utp }}
@@ -254,8 +268,18 @@ spec:
 {{ if eq .Values.transmission.service.peer.type "NodePort" }}
       nodePort: {{ .Values.transmission.service.peer.nodePort }}
 {{ end }}
+    {{- if .Values.transmission.service.peer.mergedProtocols }}
+    - port: {{ .Values.transmission.service.peer.port }}
+      targetPort: {{ .Values.transmission.container.port.peer }}
+      protocol: UDP
+      name: trans-peer-udp
+      {{- if eq .Values.transmission.service.peer.type "NodePort" }}
+      nodePort: {{ .Values.transmission.service.peer.nodePort }}
+      {{- end }}
+    {{- end }}
   selector:
     app: transmission
+{{- if not .Values.transmission.service.peer.mergedProtocols }}
 ---
 apiVersion: v1
 kind: Service
@@ -275,6 +299,7 @@ spec:
 {{ end }}
   selector:
     app: transmission
+{{- end }}
 ---
 {{ if .Values.transmission.service.utp.extraLBService }}
 apiVersion: v1

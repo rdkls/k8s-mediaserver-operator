@@ -70,7 +70,7 @@ spec:
             - configMapRef:
                 name: jackett-config
           image: "{{ .Values.jackett.container.image }}:{{ .Values.jackett.container.tag | default .Values.general.image_tag }}"
-          imagePullPolicy: Always
+          imagePullPolicy: {{ .Values.jackett.container.imagePullPolicy | default "Always" }}
           readinessProbe:
             tcpSocket:
               port: {{ .Values.jackett.container.port }}

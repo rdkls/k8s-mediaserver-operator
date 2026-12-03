@@ -47,7 +47,7 @@ spec:
             - configMapRef:
                 name: jellyfin-config
           image: "{{ .Values.jellyfin.container.image }}:{{ .Values.jellyfin.container.tag | default .Values.general.image_tag }}"
-          imagePullPolicy: Always
+          imagePullPolicy: {{ .Values.jellyfin.container.imagePullPolicy | default "Always" }}
           readinessProbe:
             tcpSocket:
               port: {{ .Values.jellyfin.container.port }}

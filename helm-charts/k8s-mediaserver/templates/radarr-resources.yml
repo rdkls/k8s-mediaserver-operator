@@ -67,16 +67,13 @@ spec:
           securityContext:
             runAsUser: {{ .Values.general.puid }}
             runAsGroup: {{ .Values.general.pgid }}
-        {{- if .Values.general.waitForPlex }}
-        {{- include "k8s-mediaserver.waitForPlex" . | nindent 8 }}
-        {{- end }}
       containers:
         - name: {{ .Chart.Name }}
           envFrom:
             - configMapRef:
                 name: radarr-config
           image: "{{ .Values.radarr.container.image }}:{{ .Values.radarr.container.tag | default .Values.general.image_tag }}"
-          imagePullPolicy: Always
+          imagePullPolicy: {{ .Values.radarr.container.imagePullPolicy | default "Always" }}
           readinessProbe:
             httpGet:
               path: "{{ .Values.radarr.ingress.path }}/ping"
@@ -89,7 +86,10 @@ spec:
               containerPort: {{ .Values.radarr.container.port }}
               protocol: TCP
           volumeMounts:
-          {{- if .Values.radarr.volume }}
+          {{- if .Values.radarr.container.configHostPath }}
+            - name: radarr-config-local
+              mountPath: /config
+          {{- else if .Values.radarr.volume }}
             - name: {{ .Values.radarr.volume.name }}
               mountPath: /config
           {{- else }}
@@ -125,6 +125,12 @@ spec:
           configMap:
             defaultMode: 493
             name: init-radarr-cm
+        {{- with .Values.radarr.container.configHostPath }}
+        - name: radarr-config-local
+          hostPath:
+            path: {{ . }}
+            type: Directory
+        {{- end }}
       {{- with merge .Values.radarr.container.nodeSelector .Values.general.nodeSelector }}
       nodeSelector:
         {{- toYaml . | nindent 8 }}

@@ -44,17 +44,3 @@ Create the name of the service account to use
 {{- end }}
 {{- end }}
 
-{{/*
-wait-for-plex initContainer. Rendered into arr/transmission/sabnzbd pods when
-general.waitForPlex=true so they don't start (and hammer NFS) before Plex is
-up. Matches the busybox initContainer the kubealex operator used to inject.
-*/}}
-{{- define "k8s-mediaserver.waitForPlex" -}}
-- name: wait-for-plex
-  image: busybox
-  imagePullPolicy: Always
-  command:
-    - sh
-    - -c
-    - 'until wget -q -O /dev/null --timeout=5 http://plex:{{ .Values.plex.service.port }}/identity; do echo "Waiting for Plex..."; sleep 5; done'
-{{- end }}

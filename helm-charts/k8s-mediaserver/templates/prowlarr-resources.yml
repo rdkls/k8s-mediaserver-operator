@@ -66,16 +66,13 @@ spec:
           securityContext:
             runAsUser: {{ .Values.general.puid }}
             runAsGroup: {{ .Values.general.pgid }}
-        {{- if .Values.general.waitForPlex }}
-        {{- include "k8s-mediaserver.waitForPlex" . | nindent 8 }}
-        {{- end }}
       containers:
         - name: {{ .Chart.Name }}
           envFrom:
             - configMapRef:
                 name: prowlarr-config
           image: "{{ .Values.prowlarr.container.image }}:{{ .Values.prowlarr.container.tag | default .Values.general.image_tag }}"
-          imagePullPolicy: Always
+          imagePullPolicy: {{ .Values.prowlarr.container.imagePullPolicy | default "Always" }}
           readinessProbe:
             httpGet:
               path: "{{ .Values.prowlarr.ingress.path }}/ping"
@@ -88,7 +85,10 @@ spec:
               containerPort: {{ .Values.prowlarr.container.port }}
               protocol: TCP
           volumeMounts:
-          {{- if .Values.prowlarr.volume }}
+          {{- if .Values.prowlarr.container.configHostPath }}
+            - name: prowlarr-config-local
+              mountPath: /config
+          {{- else if .Values.prowlarr.volume }}
             - name: {{ .Values.prowlarr.volume.name }}
               mountPath: /config
           {{- else }}
@@ -118,6 +118,12 @@ spec:
           configMap:
             defaultMode: 493
             name: init-prowlarr-cm
+        {{- with .Values.prowlarr.container.configHostPath }}
+        - name: prowlarr-config-local
+          hostPath:
+            path: {{ . }}
+            type: Directory
+        {{- end }}
       {{- with merge .Values.prowlarr.container.nodeSelector .Values.general.nodeSelector }}
       nodeSelector:
         {{- toYaml . | nindent 8 }}

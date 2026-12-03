@@ -66,16 +66,13 @@ spec:
           securityContext:
             runAsUser: {{ .Values.general.puid }}
             runAsGroup: {{ .Values.general.pgid }}
-        {{- if .Values.general.waitForPlex }}
-        {{- include "k8s-mediaserver.waitForPlex" . | nindent 8 }}
-        {{- end }}
       containers:
         - name: {{ .Chart.Name }}
           envFrom:
             - configMapRef:
                 name: sonarr-config
           image: "{{ .Values.sonarr.container.image }}:{{ .Values.sonarr.container.tag | default .Values.general.image_tag }}"
-          imagePullPolicy: Always
+          imagePullPolicy: {{ .Values.sonarr.container.imagePullPolicy | default "Always" }}
           readinessProbe:
             httpGet:
               path: "{{ .Values.sonarr.ingress.path }}/ping"
@@ -88,7 +85,10 @@ spec:
               containerPort: {{ .Values.sonarr.container.port }}
               protocol: TCP
           volumeMounts:
-          {{- if .Values.sonarr.volume }}
+          {{- if .Values.sonarr.container.configHostPath }}
+            - name: sonarr-config-local
+              mountPath: /config
+          {{- else if .Values.sonarr.volume }}
             - name: {{ .Values.sonarr.volume.name }}
               mountPath: /config
           {{- else }}
@@ -124,6 +124,12 @@ spec:
           configMap:
             defaultMode: 493
             name: init-sonarr-cm
+        {{- with .Values.sonarr.container.configHostPath }}
+        - name: sonarr-config-local
+          hostPath:
+            path: {{ . }}
+            type: Directory
+        {{- end }}
       {{- with merge .Values.sonarr.container.nodeSelector .Values.general.nodeSelector }}
       nodeSelector:
         {{- toYaml . | nindent 8 }}

@@ -133,16 +133,13 @@ spec:
           securityContext:
             runAsUser: {{ .Values.general.puid }}
             runAsGroup: {{ .Values.general.pgid }}
-        {{- if .Values.general.waitForPlex }}
-        {{- include "k8s-mediaserver.waitForPlex" . | nindent 8 }}
-        {{- end }}
       containers:
         - name: {{ .Chart.Name }}
           envFrom:
             - configMapRef:
                 name: transmission-config
           image: "{{ .Values.transmission.container.image }}:{{ .Values.transmission.container.tag | default .Values.general.image_tag }}"
-          imagePullPolicy: Always
+          imagePullPolicy: {{ .Values.transmission.container.imagePullPolicy | default "Always" }}
           readinessProbe:
             httpGet:
               path: "{{ .Values.transmission.ingress.path }}/"
@@ -183,6 +180,11 @@ spec:
             - name: mediaserver-volume
               mountPath: "/downloads"
               subPath: "{{ .Values.general.storage.subPaths.downloads }}"
+          {{- range .Values.transmission.container.extraMounts }}
+            - name: mediaserver-volume
+              mountPath: {{ .mountPath | quote }}
+              subPath: {{ .subPath | quote }}
+          {{- end }}
           {{- with .Values.transmission.resources }}
           resources:
             {{- toYaml . | nindent 12 }}

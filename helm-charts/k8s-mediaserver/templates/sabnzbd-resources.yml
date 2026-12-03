@@ -369,16 +369,13 @@ spec:
           securityContext:
             runAsUser: {{ .Values.general.puid }}
             runAsGroup: {{ .Values.general.pgid }}
-        {{- if .Values.general.waitForPlex }}
-        {{- include "k8s-mediaserver.waitForPlex" . | nindent 8 }}
-        {{- end }}
       containers:
         - name: {{ .Chart.Name }}
           envFrom:
             - configMapRef:
                 name: sabnzbd-config
           image: "{{ .Values.sabnzbd.container.image }}:{{ .Values.sabnzbd.container.tag | default .Values.general.image_tag }}"
-          imagePullPolicy: Always
+          imagePullPolicy: {{ .Values.sabnzbd.container.imagePullPolicy | default "Always" }}
           readinessProbe:
             httpGet:
               path: "{{ .Values.sabnzbd.ingress.path }}/wizard/"

@@ -35,7 +35,7 @@ spec:
             - configMapRef:
                 name: overseerr-config
           image: "{{ .Values.overseerr.container.image }}:{{ .Values.overseerr.container.tag | default .Values.general.image_tag }}"
-          imagePullPolicy: Always
+          imagePullPolicy: {{ .Values.overseerr.container.imagePullPolicy | default "Always" }}
           ports:
             - name: overseerr-port
               containerPort: {{ .Values.overseerr.container.port }}

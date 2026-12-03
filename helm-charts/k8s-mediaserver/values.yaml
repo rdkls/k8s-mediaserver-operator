@@ -4,7 +4,6 @@
 
 general:
   ingress_host: k8s-mediaserver.k8s.test
-  plex_ingress_host: k8s-plex.k8s.test
   jellyfin_ingress_host: k8s-jelly.k8s.test
   overseer_ingress_host: k8s-seerr.k8s.test
   image_tag: latest
@@ -34,17 +33,16 @@ general:
   ingress:
     ingressClassName: ""
   nodeSelector: {}
-  # If true, every non-plex deployment gets a busybox initContainer that blocks
-  # until http://plex:<port>/identity responds. Mirrors the operator's old
-  # wait-for-plex behavior; keeps arr/transmission/sabnzbd off NFS until Plex
-  # is ready. Off by default for upstream compatibility.
-  waitForPlex: false
 
 sonarr:
   enabled: true
   container:
     image: docker.io/linuxserver/sonarr
     nodeSelector: {}
+    # imagePullPolicy: Always   # Never for an image imported straight into containerd
+    # Optional host directory for /config instead of the media volume's config/<app>.
+    # Keeps the app's SQLite off network/union filesystems (locking corrupts it there).
+    configHostPath: ""
     port: 8989
   service:
     type: ClusterIP
@@ -77,6 +75,10 @@ radarr:
   container:
     image: docker.io/linuxserver/radarr
     nodeSelector: {}
+    # imagePullPolicy: Always   # Never for an image imported straight into containerd
+    # Optional host directory for /config instead of the media volume's config/<app>.
+    # Keeps the app's SQLite off network/union filesystems (locking corrupts it there).
+    configHostPath: ""
     port: 7878
   service:
     type: ClusterIP
@@ -137,6 +139,8 @@ transmission:
   container:
     image: docker.io/linuxserver/transmission
     nodeSelector: {}
+    # Extra mounts from the media volume: [{mountPath: /jp, subPath: media/jp}]
+    extraMounts: []
     port:
       utp: 9091
       peer: 51413
@@ -232,6 +236,10 @@ prowlarr:
     image: docker.io/linuxserver/prowlarr
     tag: develop
     nodeSelector: {}
+    # imagePullPolicy: Always   # Never for an image imported straight into containerd
+    # Optional host directory for /config instead of the media volume's config/<app>.
+    # Keeps the app's SQLite off network/union filesystems (locking corrupts it there).
+    configHostPath: ""
     port: 9696
   service:
     type: ClusterIP
@@ -287,67 +295,6 @@ overseerr:
   # accessModes: ReadWriteOnce
   # storage: 5Gi
   # selector: {}
-
-plex:
-  enabled: true
-  claim: "CHANGEME"
-  replicaCount: 1
-  # To enable in-memory transcoding, set to true
-  # Once Plex starts you must change the Transcoder temporary directory to /dev/shm in Plex settings
-  transcodeToMemory: true
-  # Optional sizeLimit for the /dev/shm tmpfs (empty = k8s default, ~half node memory).
-  # Plex transcodes can exhaust 64Mi pod default fast; set e.g. "4Gi" on busy servers.
-  dshmSizeLimit: ""
-  # Pod-level securityContext (rendered under spec.securityContext). Use for
-  # supplementalGroups (e.g. /dev/dri GID), fsGroup, etc.
-  podSecurityContext: {}
-  # Container-level securityContext (rendered under containers[0].securityContext).
-  # Use { privileged: true } for VAAPI hwaccel that needs /dev/dri access.
-  containerSecurityContext: {}
-  # Optional priorityClassName for the Plex pod.
-  priorityClassName: ""
-  # Pod template annotations (rendered under spec.template.metadata.annotations).
-  podAnnotations: {}
-  # Extra host devices to mount, e.g. /dev/dri for Intel/AMD VAAPI.
-  # Each entry becomes one hostPath volume + matching volumeMount.
-  # Example:
-  #   - name: dri
-  #     hostPath: /dev/dri
-  #     mountPath: /dev/dri
-  #     type: Directory
-  extraDevices: []
-  container:
-    image: docker.io/linuxserver/plex
-    nodeSelector: {}
-    port: 32400
-  service:
-    type: ClusterIP
-    port: 32400
-    nodePort:
-    # Defines an additional LB service, requires cloud provider service or MetalLB
-    extraLBService: false
-    extraLBAnnotations: {}
-  ingress:
-    enabled: true
-    annotations: {}
-    tls:
-      enabled: false
-      secretName: ""
-  resources: {}
-  #  limits:
-  #    cpu: 100m
-  #    memory: 100Mi
-  #  requests:
-  #    cpu: 100m
-  #    memory: 100Mi
-  volume: {}
-  #  name: pvc-plex-config
-  #  storageClassName: longhorn
-  #  annotations: {}
-  #  labels: {}
-  #  accessModes: ReadWriteOnce
-  #  storage: 5Gi
-  #  selector: {}
 
 jellyfin:
   enabled: false

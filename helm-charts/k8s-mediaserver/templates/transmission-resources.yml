@@ -117,8 +117,8 @@ spec:
     spec:
       initContainers:
         - name: config-transmission
-          image: docker.io/ubuntu:groovy
-          command: ["/init-transmission/init-transmission.sh"]
+          image: {{ .Values.general.initImage | default "docker.io/ubuntu:groovy" }}
+          command: ["bash", "/init-transmission/init-transmission.sh"]
           volumeMounts:
             - mountPath: /init-transmission
               name: init-files-transmission

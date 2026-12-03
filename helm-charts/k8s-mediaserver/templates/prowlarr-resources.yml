@@ -50,8 +50,8 @@ spec:
     spec:
       initContainers:
         - name: config-prowlarr
-          image: docker.io/ubuntu:groovy
-          command: ["/init-prowlarr/init-prowlarr.sh"]
+          image: {{ .Values.general.initImage | default "docker.io/ubuntu:groovy" }}
+          command: ["bash", "/init-prowlarr/init-prowlarr.sh"]
           volumeMounts:
             - mountPath: /init-prowlarr
               name: init-files-prowlarr

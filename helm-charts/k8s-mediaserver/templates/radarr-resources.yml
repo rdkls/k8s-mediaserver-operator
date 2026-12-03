@@ -51,8 +51,8 @@ spec:
     spec:
       initContainers:
         - name: config-radarr
-          image: docker.io/ubuntu:groovy
-          command: ["/init-radarr/init-radarr.sh"]
+          image: {{ .Values.general.initImage | default "docker.io/ubuntu:groovy" }}
+          command: ["bash", "/init-radarr/init-radarr.sh"]
           volumeMounts:
             - mountPath: /init-radarr
               name: init-files-radarr

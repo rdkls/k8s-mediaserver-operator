@@ -48,8 +48,8 @@ spec:
     spec:
       initContainers:
         - name: config-jackett
-          image: docker.io/ubuntu:groovy
-          command: ["/init-jackett/init-jackett.sh"]
+          image: {{ .Values.general.initImage | default "docker.io/ubuntu:groovy" }}
+          command: ["bash", "/init-jackett/init-jackett.sh"]
           volumeMounts:
             - mountPath: /init-jackett
               name: init-files-jackett

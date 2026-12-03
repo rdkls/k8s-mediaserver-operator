@@ -353,8 +353,8 @@ spec:
     spec:
       initContainers:
         - name: config-sabnzbd
-          image: docker.io/ubuntu:groovy
-          command: ["/init-sabnzbd/init-sabnzbd.sh"]
+          image: {{ .Values.general.initImage | default "docker.io/ubuntu:groovy" }}
+          command: ["bash", "/init-sabnzbd/init-sabnzbd.sh"]
           volumeMounts:
             - mountPath: /init-sabnzbd
               name: init-files-sabnzbd

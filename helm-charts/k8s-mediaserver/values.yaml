@@ -33,6 +33,10 @@ general:
   ingress:
     ingressClassName: ""
   nodeSelector: {}
+  # Image for the config-seeding initContainers (they only need bash and cp).
+  # Empty = upstream's docker.io/ubuntu:groovy. The scripts are run as
+  # `bash <script>`, so images with bash outside /bin (e.g. library/bash) work.
+  initImage: ""
 
 sonarr:
   enabled: true

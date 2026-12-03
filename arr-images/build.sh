@@ -6,31 +6,33 @@
 # The Deployments use image docker.io/library/<app>-peers-first:dev with
 # imagePullPolicy Never (see my-values.yaml), so the image has to be in the
 # node's containerd, not a registry, and the pods are pinned to minerva.
-# Default TAG is "rebuild" so a test build never replaces the running :dev;
-# pass --tag dev to replace it, then restart the Deployment.
+# Default TAG is the app version (e.g. 7.0.3.10918), so a build never replaces
+# the image a Deployment runs; point the Deployment at the new tag to switch,
+# and back at the old one to roll back.
 #
 # Pins (keep base version == the version the fork commit is built on):
-#   radarr  rdkls/Radarr feat/peers-first-v6 d2d755a7b, linuxserver 6.1.1.10360-ls303, net8.0
-#   sonarr  rdkls/Sonarr feat/peers-first-v4 9784a69b5, linuxserver 4.0.17.2952-ls312, net6.0
-# The running :dev images (built 30 May 2026 with the host's .NET 10 SDK) have
-# Core.dll sha256 radarr a08e7f20..., sonarr 8922093c...; this script builds in
-# the matching Microsoft SDK image instead, so its DLL hash differs but the
-# code is the same commit.
+#   radarr  rdkls/Radarr feat/peers-first-v7.0.3 d2fda0adc, linuxserver 7.0.3.10918-ls329, net10.0
+#   sonarr  rdkls/Sonarr feat/peers-first-v4.0.20 abc1c1713, linuxserver 4.0.20.3014-ls7, net6.0
+# Each branch is the upstream release tag plus the one peers-first commit
+# (cherry-picked; the comparer file has not changed upstream since 2025).
+# Previous: the :dev images of 30 May (Radarr 6.1.1.10360, Sonarr 4.0.17.2952,
+# branches feat/peers-first-v6 / -v4), built by hand with the host's .NET 10 SDK.
 set -euo pipefail
 
 app=${1:?usage: build.sh radarr|sonarr [--tag TAG]}
-tag=rebuild
+tag=
 if [[ "${2:-}" == "--tag" ]]; then tag=${3:?--tag needs a value}; fi
 
 case "$app" in
-  radarr) repo=https://github.com/rdkls/Radarr.git; sha=d2d755a7bedb9b8f0074ca606e74bd990a966029
-          base=lscr.io/linuxserver/radarr:6.1.1.10360-ls303; sdk=mcr.microsoft.com/dotnet/sdk:8.0
-          ver=6.1.1.10360; fw=net8.0; dll=Radarr.Core.dll; proj=src/NzbDrone.Core/Radarr.Core.csproj ;;
-  sonarr) repo=https://github.com/rdkls/Sonarr.git; sha=9784a69b5b3c97d65bff3834829441ee21246a8a
-          base=lscr.io/linuxserver/sonarr:4.0.17.2952-ls312; sdk=mcr.microsoft.com/dotnet/sdk:6.0
-          ver=4.0.17.2952; fw=net6.0; dll=Sonarr.Core.dll; proj=src/NzbDrone.Core/Sonarr.Core.csproj ;;
+  radarr) repo=https://github.com/rdkls/Radarr.git; sha=d2fda0adc18e450495df0749fdbdc9466565600e
+          base=lscr.io/linuxserver/radarr:7.0.3.10918-ls329; sdk=mcr.microsoft.com/dotnet/sdk:10.0
+          ver=7.0.3.10918; fw=net10.0; dll=Radarr.Core.dll; proj=src/NzbDrone.Core/Radarr.Core.csproj ;;
+  sonarr) repo=https://github.com/rdkls/Sonarr.git; sha=abc1c17139d441f609467722444fdbed8c5cd769
+          base=lscr.io/linuxserver/sonarr:4.0.20.3014-ls7; sdk=mcr.microsoft.com/dotnet/sdk:6.0
+          ver=4.0.20.3014; fw=net6.0; dll=Sonarr.Core.dll; proj=src/NzbDrone.Core/Sonarr.Core.csproj ;;
   *) echo "ERROR: unknown app '$app' (radarr or sonarr)" >&2; exit 2 ;;
 esac
+tag=${tag:-$ver}
 
 here=$(cd "$(dirname "$0")" && pwd)
 work=$(mktemp -d); trap 'rm -rf "$work"' EXIT
@@ -71,5 +73,5 @@ docker build -q -f "$here/Dockerfile" --build-arg BASE="$base" --build-arg APP="
     -t "$img" "$work" >/dev/null
 docker save "$img" | sudo k3s ctr -n k8s.io images import - >/dev/null
 echo "$img loaded into k3s containerd; $dll sha256 $(sha256sum "$out" | cut -c1-16)"
-[[ "$tag" == dev ]] && echo "now: kubectl -n default rollout restart deploy/$app"
+echo "switch: set $app.container.tag: $tag in my-values.yaml, or kubectl -n default set image deploy/$app k8s-mediaserver=$img"
 exit 0

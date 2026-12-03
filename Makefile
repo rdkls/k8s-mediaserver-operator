@@ -230,5 +230,11 @@ catalog-push: ## Push a catalog image.
 	$(MAKE) docker-push IMG=$(CATALOG_IMG)
 
 
+my-diff:
+	helm template k8smediaserver ./helm-charts/k8s-mediaserver/ -f my-values.yaml | kubectl diff -f -
+
 my-upgrade:
-	helm upgrade -f my-values.yaml k8s-mediaserver ./helm-charts/k8s-mediaserver/
+	helm upgrade -f my-values.yaml k8smediaserver ./helm-charts/k8s-mediaserver/ --force-conflicts
+
+my-upgrade-force:
+	helm upgrade -f my-values.yaml k8smediaserver ./helm-charts/k8s-mediaserver/ --force-conflicts --install --take-ownership

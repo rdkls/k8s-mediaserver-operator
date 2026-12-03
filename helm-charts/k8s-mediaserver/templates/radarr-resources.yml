@@ -67,6 +67,9 @@ spec:
           securityContext:
             runAsUser: {{ .Values.general.puid }}
             runAsGroup: {{ .Values.general.pgid }}
+        {{- if .Values.general.waitForPlex }}
+        {{- include "k8s-mediaserver.waitForPlex" . | nindent 8 }}
+        {{- end }}
       containers:
         - name: {{ .Chart.Name }}
           envFrom:

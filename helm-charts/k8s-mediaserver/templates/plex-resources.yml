@@ -26,10 +26,21 @@ spec:
       {{- include "k8s-mediaserver.selectorLabels" . | nindent 6 }}
   template:
     metadata:
+      {{- with .Values.plex.podAnnotations }}
+      annotations:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
       labels:
         {{- include "k8s-mediaserver.selectorLabels" . | nindent 8 }}
         app: plex
     spec:
+      {{- with .Values.plex.priorityClassName }}
+      priorityClassName: {{ . }}
+      {{- end }}
+      {{- with .Values.plex.podSecurityContext }}
+      securityContext:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
       volumes:
         {{- if not .Values.general.storage.customVolume }}
         - name: mediaserver-volume
@@ -44,10 +55,19 @@ spec:
           persistentVolumeClaim:
             claimName: {{ .Values.plex.volume.name }}
         {{- end }}
-        {{- if .Values.plex.transcodeToMemory}}
+        {{- range .Values.plex.extraDevices }}
+        - name: {{ .name }}
+          hostPath:
+            path: {{ .hostPath }}
+            type: {{ .type | default "Directory" }}
+        {{- end }}
+        {{- if .Values.plex.transcodeToMemory }}
         - name: dshm
           emptyDir:
             medium: Memory
+            {{- with .Values.plex.dshmSizeLimit }}
+            sizeLimit: {{ . }}
+            {{- end }}
         {{- end }}
       containers:
         - name: {{ .Chart.Name }}
@@ -56,6 +76,10 @@ spec:
                 name: plex-config
           image: "{{ .Values.plex.container.image }}:{{ .Values.plex.container.tag | default .Values.general.image_tag }}"
           imagePullPolicy: Always
+          {{- with .Values.plex.containerSecurityContext }}
+          securityContext:
+            {{- toYaml . | nindent 12 }}
+          {{- end }}
           readinessProbe:
             httpGet:
               port: {{ .Values.plex.container.port }}
@@ -68,6 +92,14 @@ spec:
               containerPort: {{ .Values.plex.container.port }}
               protocol: TCP
           volumeMounts:
+          {{- range .Values.plex.extraDevices }}
+            - name: {{ .name }}
+              mountPath: {{ .mountPath }}
+          {{- end }}
+          {{- if .Values.plex.transcodeToMemory }}
+            - name: dshm
+              mountPath: /dev/shm
+          {{- end }}
           {{- if .Values.plex.volume }}
             - name: {{ .Values.plex.volume.name }}
               mountPath: /config
@@ -82,10 +114,6 @@ spec:
             - name: mediaserver-volume
               mountPath: /tv
               subPath: "{{ .Values.general.storage.subPaths.tv }}"
-          {{- if .Values.plex.transcodeToMemory}}
-            - name: dshm
-              mountPath: /dev/shm
-          {{- end }}
           {{- with .Values.plex.resources }}
           resources:
             {{- toYaml . | nindent 12 }}

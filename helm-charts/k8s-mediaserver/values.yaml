@@ -34,6 +34,11 @@ general:
   ingress:
     ingressClassName: ""
   nodeSelector: {}
+  # If true, every non-plex deployment gets a busybox initContainer that blocks
+  # until http://plex:<port>/identity responds. Mirrors the operator's old
+  # wait-for-plex behavior; keeps arr/transmission/sabnzbd off NFS until Plex
+  # is ready. Off by default for upstream compatibility.
+  waitForPlex: false
 
 sonarr:
   enabled: true
@@ -150,6 +155,12 @@ transmission:
       # if type is NodePort, nodePort and nodePortUDP must be set
       nodePort:
       nodePortUDP:
+      # If true, emit a single Service "transmission-peer-tcp" carrying both
+      # TCP and UDP on the SAME nodePort (k8s NodePort allocator is
+      # protocol-agnostic across Services, so two Services on the same port
+      # collide). When true, "transmission-peer-udp" is not emitted and
+      # nodePortUDP is ignored. Default false for upstream compatibility.
+      mergedProtocols: false
       # Defines an additional LB service, requires cloud provider service or MetalLB
       extraLBService: false
       extraLBAnnotations: {}
@@ -284,6 +295,27 @@ plex:
   # To enable in-memory transcoding, set to true
   # Once Plex starts you must change the Transcoder temporary directory to /dev/shm in Plex settings
   transcodeToMemory: true
+  # Optional sizeLimit for the /dev/shm tmpfs (empty = k8s default, ~half node memory).
+  # Plex transcodes can exhaust 64Mi pod default fast; set e.g. "4Gi" on busy servers.
+  dshmSizeLimit: ""
+  # Pod-level securityContext (rendered under spec.securityContext). Use for
+  # supplementalGroups (e.g. /dev/dri GID), fsGroup, etc.
+  podSecurityContext: {}
+  # Container-level securityContext (rendered under containers[0].securityContext).
+  # Use { privileged: true } for VAAPI hwaccel that needs /dev/dri access.
+  containerSecurityContext: {}
+  # Optional priorityClassName for the Plex pod.
+  priorityClassName: ""
+  # Pod template annotations (rendered under spec.template.metadata.annotations).
+  podAnnotations: {}
+  # Extra host devices to mount, e.g. /dev/dri for Intel/AMD VAAPI.
+  # Each entry becomes one hostPath volume + matching volumeMount.
+  # Example:
+  #   - name: dri
+  #     hostPath: /dev/dri
+  #     mountPath: /dev/dri
+  #     type: Directory
+  extraDevices: []
   container:
     image: docker.io/linuxserver/plex
     nodeSelector: {}
